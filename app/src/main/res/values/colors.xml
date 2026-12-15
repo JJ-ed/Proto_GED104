@@ -7,4 +7,6 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <!-- Screen behind the bubble, so the cutout around the white ring stays visible. -->
+    <color name="nav_screen">#FFFFFFFF</color>
 </resources>

@@ -2,10 +2,9 @@ package com.example.proto_ged104;
 
 import android.os.Bundle;
 
-import com.google.android.material.bottomnavigation.BottomNavigationView;
-
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.navigation.NavController;
+import androidx.navigation.NavOptions;
 import androidx.navigation.Navigation;
 import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
@@ -23,15 +22,36 @@ public class MainActivity extends AppCompatActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        BottomNavigationView navView = findViewById(R.id.nav_view);
-        // Passing each menu ID as a set of Ids because each
-        // menu should be considered as top level destinations.
+        // Each tab is a top-level destination, so the action bar does not show a back arrow.
         AppBarConfiguration appBarConfiguration = new AppBarConfiguration.Builder(
                 R.id.navigation_home, R.id.navigation_dashboard, R.id.navigation_notifications)
                 .build();
         NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment_activity_main);
         NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration);
-        NavigationUI.setupWithNavController(binding.navView, navController);
+
+        binding.navView.setItems(new BubbleBottomBar.Item[]{
+                new BubbleBottomBar.Item(R.id.navigation_home, R.drawable.ic_home_black_24dp, getString(R.string.title_home)),
+                new BubbleBottomBar.Item(R.id.navigation_dashboard, R.drawable.ic_dashboard_black_24dp, getString(R.string.title_dashboard)),
+                new BubbleBottomBar.Item(R.id.navigation_notifications, R.drawable.ic_notifications_black_24dp, getString(R.string.title_notifications))
+        });
+        binding.navView.setOnItemSelectedListener(this::openDestination);
+        navController.addOnDestinationChangedListener((controller, destination, arguments) ->
+                binding.navView.setSelectedItemId(destination.getId()));
+    }
+
+    /** Opens a tab without stacking another copy of it. */
+    private void openDestination(int itemId) {
+        NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment_activity_main);
+        if (navController.getCurrentDestination() != null
+                && navController.getCurrentDestination().getId() == itemId) {
+            return;
+        }
+        NavOptions options = new NavOptions.Builder()
+                .setLaunchSingleTop(true)
+                .setRestoreState(true)
+                .setPopUpTo(navController.getGraph().getStartDestinationId(), false, true)
+                .build();
+        navController.navigate(itemId, null, options);
     }
 
 }
