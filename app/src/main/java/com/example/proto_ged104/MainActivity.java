@@ -24,7 +24,8 @@ public class MainActivity extends AppCompatActivity {
 
         // Each tab is a top-level destination, so the action bar does not show a back arrow.
         AppBarConfiguration appBarConfiguration = new AppBarConfiguration.Builder(
-                R.id.navigation_home, R.id.navigation_dashboard, R.id.navigation_notifications)
+                R.id.navigation_home, R.id.navigation_dashboard, R.id.navigation_notifications,
+                R.id.navigation_contacts)
                 .build();
         NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment_activity_main);
         NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration);
@@ -32,7 +33,8 @@ public class MainActivity extends AppCompatActivity {
         binding.navView.setItems(new BubbleBottomBar.Item[]{
                 new BubbleBottomBar.Item(R.id.navigation_home, R.drawable.ic_home_black_24dp, getString(R.string.title_home)),
                 new BubbleBottomBar.Item(R.id.navigation_dashboard, R.drawable.ic_dashboard_black_24dp, getString(R.string.title_dashboard)),
-                new BubbleBottomBar.Item(R.id.navigation_notifications, R.drawable.ic_notifications_black_24dp, getString(R.string.title_notifications))
+                new BubbleBottomBar.Item(R.id.navigation_notifications, R.drawable.ic_notifications_black_24dp, getString(R.string.title_notifications)),
+                new BubbleBottomBar.Item(R.id.navigation_contacts, R.drawable.ic_groups_black_24dp, getString(R.string.title_contacts))
         });
         binding.navView.setOnItemSelectedListener(this::openDestination);
         navController.addOnDestinationChangedListener((controller, destination, arguments) ->

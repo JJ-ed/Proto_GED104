@@ -1,5 +1,7 @@
 package com.example.proto_ged104;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -44,7 +46,9 @@ public class BubbleBottomBar extends View {
     private static final float OUTER_RADIUS_DP = 28f;
     /** Blue disc as a fraction of the white ring. Larger means a thinner white rim. */
     private static final float INNER_SCALE = 0.82f;
-    private static final float SELECTED_ICON_DP = 26f;
+    private static final float ICON_DP = 26f;
+    /** How long the pill, notch, and logos take to settle on a new tab. */
+    private static final long MOVE_DURATION_MS = 520L;
     /** Dark gap between the white ring and the blue edge. */
     private static final float SCOOP_GAP_DP = 4f;
     /** Extra horizontal run after the shoulder meets the flat top. */
@@ -55,11 +59,25 @@ public class BubbleBottomBar extends View {
     private final Paint innerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path barPath = new Path();
     private final RectF arcRect = new RectF();
-    private final PathInterpolator motion = new PathInterpolator(0.22f, 1f, 0.36f, 1f);
+    /** Decelerates, then passes the tab a little so the pill settles back. */
+    private final PathInterpolator motion = new PathInterpolator(0.34f, 1.4f, 0.4f, 1f);
 
     private Item[] items = new Item[0];
     private Drawable[] icons = new Drawable[0];
     private int selectedIndex;
+    /** Logo that owns the pill once a move has finished. */
+    private int pillIndex;
+    /** Logo drawn in the pill at the start of the current move. */
+    private int leavingIndex;
+    /** Logo the pill is handing off to. */
+    private int arrivingIndex;
+    /** How far the outgoing logo had risen when this move started. 1 is inside the circle. */
+    private float leavingLift = 1f;
+    /** How far the incoming logo had risen when this move started. 0 is down in the bar. */
+    private float arrivingLift;
+    /** 0 when a move starts, 1 when the logos have finished swapping. Can pass 1 while the pill overshoots. */
+    private float moveFraction = 1f;
+    private boolean moving;
     /** Horizontal center of the bubble. Negative until the view has a size. */
     private float indicatorX = -1f;
     @Nullable private ValueAnimator moveAnimator;
@@ -102,6 +120,12 @@ public class BubbleBottomBar extends View {
             icons[i] = drawable == null ? null : drawable.mutate();
         }
         selectedIndex = 0;
+        pillIndex = 0;
+        leavingIndex = 0;
+        arrivingIndex = 0;
+        moving = false;
+        moveFraction = 1f;
+        cancelMove();
         indicatorX = getWidth() > 0 ? centerFor(0) : -1f;
         updateDescription();
         invalidate();
@@ -124,6 +148,8 @@ public class BubbleBottomBar extends View {
         updateDescription();
         if (getWidth() == 0) {
             indicatorX = -1f;
+            pillIndex = index;
+            moving = false;
             return;
         }
         animateTo(centerFor(index));
@@ -139,9 +165,10 @@ public class BubbleBottomBar extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         // Width changed, so a pixel target from the previous size is no longer valid.
-        if (moveAnimator != null) {
-            moveAnimator.cancel();
-        }
+        cancelMove();
+        moving = false;
+        moveFraction = 1f;
+        pillIndex = selectedIndex;
         indicatorX = centerFor(selectedIndex);
         invalidate();
     }
@@ -157,6 +184,8 @@ public class BubbleBottomBar extends View {
         drawBar(canvas);
         drawInactiveIcons(canvas);
         drawBubble(canvas);
+        // Raised logos paint over the circle so the chosen one can travel up into it.
+        drawRaisedIcons(canvas);
     }
 
     @Override
@@ -240,41 +269,85 @@ public class BubbleBottomBar extends View {
         canvas.drawPath(barPath, barPaint);
     }
 
-    /** White ring, blue center, and the selected icon. */
+    /** White ring and blue center. Logos are drawn separately so they can rise into the circle. */
     private void drawBubble(Canvas canvas) {
-        float barBottom = getHeight() - dp(12);
-        float barTop = barBottom - dp(64);
         float outerR = dp(OUTER_RADIUS_DP);
         float cx = indicatorX;
-        float cy = barTop + dp(8);
+        float cy = bubbleCenterY();
         canvas.drawCircle(cx, cy, outerR, bubblePaint);
-        float innerR = outerR * INNER_SCALE;
-        canvas.drawCircle(cx, cy, innerR, innerPaint);
-        drawIcon(canvas, selectedIndex, cx, cy, dp(SELECTED_ICON_DP));
+        canvas.drawCircle(cx, cy, outerR * INNER_SCALE, innerPaint);
     }
 
+    /** Logos that are still sitting in the bar, underneath the circle. */
     private void drawInactiveIcons(Canvas canvas) {
-        float barBottom = getHeight() - dp(12);
-        float barTop = barBottom - dp(64);
-        float iconY = (barTop + barBottom) / 2f;
+        float size = dp(ICON_DP);
         for (int i = 0; i < items.length; i++) {
-            if (i == selectedIndex) {
+            if (liftFor(i) > 0f) {
                 continue;
             }
-            drawIcon(canvas, i, centerFor(i), iconY, dp(22));
+            drawIcon(canvas, i, centerFor(i), barIconY(), size, 255);
         }
     }
 
-    private void drawIcon(Canvas canvas, int index, float cx, float cy, float size) {
-        if (index < 0 || index >= icons.length || icons[index] == null) {
+    /**
+     * The chosen logo travels straight up from its slot into the circle.
+     * The previous logo travels straight down out of the circle into the bar.
+     */
+    private void drawRaisedIcons(Canvas canvas) {
+        float size = dp(ICON_DP);
+        float barY = barIconY();
+        float circleY = bubbleCenterY();
+        for (int i = 0; i < items.length; i++) {
+            float lift = liftFor(i);
+            if (lift <= 0f) {
+                continue;
+            }
+            drawIcon(canvas, i, centerFor(i), lerp(barY, circleY, lift), size, 255);
+        }
+    }
+
+    /** 1 when the logo is inside the circle, 0 when it is resting in the bar. */
+    private float liftFor(int index) {
+        if (!moving) {
+            return index == pillIndex ? 1f : 0f;
+        }
+        float t = clamp(moveFraction, 0f, 1f);
+        if (index == leavingIndex && leavingIndex == arrivingIndex) {
+            return 1f;
+        }
+        if (index == leavingIndex) {
+            return lerp(leavingLift, 0f, t);
+        }
+        if (index == arrivingIndex) {
+            return lerp(arrivingLift, 1f, t);
+        }
+        return 0f;
+    }
+
+    private float barIconY() {
+        return barTop() + dp(32);
+    }
+
+    private float bubbleCenterY() {
+        return barTop() + dp(8);
+    }
+
+    private float barTop() {
+        return getHeight() - dp(12) - dp(64);
+    }
+
+    private void drawIcon(Canvas canvas, int index, float cx, float cy, float size, int alpha) {
+        if (alpha <= 0 || index < 0 || index >= icons.length || icons[index] == null) {
             return;
         }
         Drawable icon = icons[index];
         icon.setTint(ICON_COLOR);
-        int half = (int) (size / 2f);
+        icon.setAlpha(alpha);
+        int px = Math.max(1, Math.round(size));
+        int half = px / 2;
         int left = Math.round(cx) - half;
         int top = Math.round(cy) - half;
-        icon.setBounds(left, top, left + (int) size, top + (int) size);
+        icon.setBounds(left, top, left + px, top + px);
         icon.draw(canvas);
     }
 
@@ -323,19 +396,57 @@ public class BubbleBottomBar extends View {
     }
 
     private void animateTo(float targetX) {
-        if (moveAnimator != null) {
-            moveAnimator.cancel();
-        }
+        // A cancelled move keeps the logo that is still higher, closer to the circle.
+        int origin = !moving ? pillIndex : (moveFraction < 0.55f ? leavingIndex : arrivingIndex);
+        float originLift = liftFor(origin);
+        float destinationLift = liftFor(selectedIndex);
+        cancelMove();
+        leavingIndex = origin;
+        arrivingIndex = selectedIndex;
+        leavingLift = originLift;
+        arrivingLift = destinationLift;
+        moving = true;
+        moveFraction = 0f;
         final float start = indicatorX < 0f ? targetX : indicatorX;
-        ValueAnimator animator = ValueAnimator.ofFloat(start, targetX);
-        animator.setDuration(340);
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        animator.setDuration(MOVE_DURATION_MS);
         animator.setInterpolator(motion);
         animator.addUpdateListener(animation -> {
-            indicatorX = (float) animation.getAnimatedValue();
+            // The interpolator may pass 1, which lets the pill overshoot and settle.
+            float t = (float) animation.getAnimatedValue();
+            moveFraction = t;
+            indicatorX = lerp(start, targetX, t);
             invalidate();
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (moveAnimator != animation) {
+                    return;
+                }
+                moving = false;
+                moveFraction = 1f;
+                pillIndex = arrivingIndex;
+                indicatorX = targetX;
+                invalidate();
+            }
         });
         moveAnimator = animator;
         animator.start();
+    }
+
+    /** Drops a running move without letting its end callback settle the pill. */
+    private void cancelMove() {
+        if (moveAnimator == null) {
+            return;
+        }
+        ValueAnimator old = moveAnimator;
+        moveAnimator = null;
+        old.cancel();
+    }
+
+    private static float clamp(float value, float min, float max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     private void updateDescription() {
