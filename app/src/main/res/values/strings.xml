@@ -1,7 +1,9 @@
 <resources>
     <string name="app_name">Proto_GED104</string>
     <string name="title_home">Home</string>
-    <string name="title_dashboard">Dashboard</string>
+    <string name="title_maps">Maps</string>
     <string name="title_notifications">Notifications</string>
     <string name="title_contacts">Contacts</string>
+    <string name="menu">Menu</string>
+    <string name="profile">Profile</string>
 </resources>

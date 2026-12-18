@@ -38,7 +38,6 @@ public class BubbleBottomBar extends View {
         void onItemSelected(int itemId);
     }
 
-    private static final int BAR_COLOR = 0xFF3640E0;
     private static final int BUBBLE_COLOR = 0xFFFFFFFF;
     private static final int ICON_COLOR = 0xFFFFFFFF;
     /** Degrees below the top edge where the circular bite hands off to the shoulder. */
@@ -100,12 +99,13 @@ public class BubbleBottomBar extends View {
 
     /** Shadows need a software layer; the bar is small enough that this stays cheap. */
     private void init() {
-        barPaint.setColor(BAR_COLOR);
+        int barColor = ContextCompat.getColor(getContext(), R.color.bar_blue);
+        barPaint.setColor(barColor);
         barPaint.setStyle(Paint.Style.FILL);
         barPaint.setShadowLayer(dp(10), 0f, dp(4), 0x66000000);
         bubblePaint.setColor(BUBBLE_COLOR);
         bubblePaint.setStyle(Paint.Style.FILL);
-        innerPaint.setColor(BAR_COLOR);
+        innerPaint.setColor(barColor);
         innerPaint.setStyle(Paint.Style.FILL);
         setLayerType(LAYER_TYPE_SOFTWARE, null);
         setClickable(true);

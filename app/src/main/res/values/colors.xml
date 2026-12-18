@@ -9,4 +9,6 @@
     <color name="white">#FFFFFFFF</color>
     <!-- Screen behind the bubble, so the cutout around the white ring stays visible. -->
     <color name="nav_screen">#FFFFFFFF</color>
+    <!-- Blue shared by the bubble bar and the header buttons. -->
+    <color name="bar_blue">#FF3640E0</color>
 </resources>
