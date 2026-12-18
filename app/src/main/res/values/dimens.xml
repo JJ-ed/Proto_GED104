@@ -5,4 +5,7 @@
     <!-- Header buttons match the 56dp bubble. The menu button is a circle. -->
     <dimen name="header_button_size">56dp</dimen>
     <dimen name="header_button_margin">20dp</dimen>
+    <!-- Wave along the bottom of the menu header. Bottom padding keeps the profile above it. -->
+    <dimen name="menu_header_wave">32dp</dimen>
+    <dimen name="menu_header_bottom">40dp</dimen>
 </resources>

@@ -1,9 +1,9 @@
 package com.example.proto_ged104;
 
 import android.os.Bundle;
-import android.view.MotionEvent;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -16,6 +16,7 @@ import com.example.proto_ged104.databinding.ActivityMainBinding;
 public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding binding;
+    private WaveHeaderDrawable waveHeader;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -29,6 +30,11 @@ public class MainActivity extends AppCompatActivity {
             view.setPadding(0, top, 0, 0);
             return windowInsets;
         });
+        // Blue wave under the profile. The straight top grows with the status bar; the wave stays at the bottom.
+        waveHeader = new WaveHeaderDrawable(
+                ContextCompat.getColor(this, R.color.bar_blue),
+                getResources().getDimension(R.dimen.menu_header_wave));
+        binding.menuHeader.setBackground(waveHeader);
         // Keep the blue menu header under the status bar, and the profile below it.
         int menuHeaderPaddingTop = binding.menuHeader.getPaddingTop();
         ViewCompat.setOnApplyWindowInsetsListener(binding.menuHeader, (view, windowInsets) -> {
@@ -39,15 +45,6 @@ public class MainActivity extends AppCompatActivity {
 
         NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment_activity_main);
         binding.buttonMenu.setOnClickListener(v -> toggleMenu());
-        binding.buttonMenu.setOnHoverListener((view, event) -> {
-            int action = event.getAction();
-            if (action == MotionEvent.ACTION_HOVER_ENTER) {
-                enlargeMenuButton(true);
-            } else if (action == MotionEvent.ACTION_HOVER_EXIT) {
-                enlargeMenuButton(false);
-            }
-            return false;
-        });
 
         binding.navView.setItems(new BubbleBottomBar.Item[]{
                 new BubbleBottomBar.Item(R.id.navigation_home, R.drawable.ic_home_black_24dp, getString(R.string.title_home)),
@@ -60,18 +57,18 @@ public class MainActivity extends AppCompatActivity {
                 binding.navView.setSelectedItemId(destination.getId()));
     }
 
-    /** Grows the menu button while a pointer is over it, then settles back. */
-    private void enlargeMenuButton(boolean enlarged) {
-        float scale = enlarged ? 1.15f : 1f;
-        binding.buttonMenu.animate()
-                .scaleX(scale)
-                .scaleY(scale)
-                .setDuration(180L)
-                .start();
+    @Override
+    protected void onDestroy() {
+        if (waveHeader != null) {
+            waveHeader.stop();
+        }
+        super.onDestroy();
     }
 
     /** Opens the side menu, or closes it when it is already showing. */
     private void toggleMenu() {
+        // Start the wave on the press, for both opening and closing.
+        waveHeader.play();
         if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
             binding.drawerLayout.closeDrawer(GravityCompat.START);
             return;
