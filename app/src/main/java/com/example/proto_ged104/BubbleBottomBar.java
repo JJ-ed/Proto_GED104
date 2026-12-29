@@ -38,23 +38,21 @@ public class BubbleBottomBar extends View {
         void onItemSelected(int itemId);
     }
 
-    private static final int BUBBLE_COLOR = 0xFFFFFFFF;
     private static final int ICON_COLOR = 0xFFFFFFFF;
     /** Degrees below the top edge where the circular bite hands off to the shoulder. */
     private static final float MEET_OFFSET_DEGREES = 36f;
     private static final float OUTER_RADIUS_DP = 28f;
-    /** Blue disc as a fraction of the white ring. Larger means a thinner white rim. */
+    /** Blue circle size from the earlier selected-tab photo, without the white ring. */
     private static final float INNER_SCALE = 0.82f;
     private static final float ICON_DP = 26f;
     /** How long the pill, notch, and logos take to settle on a new tab. */
     private static final long MOVE_DURATION_MS = 520L;
-    /** Dark gap between the white ring and the blue edge. */
+    /** Gap between the selected circle and the blue bar edge. */
     private static final float SCOOP_GAP_DP = 4f;
     /** Extra horizontal run after the shoulder meets the flat top. */
     private static final float FILLET_DP = 14f;
 
     private final Paint barPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint bubblePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint innerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path barPath = new Path();
     private final RectF arcRect = new RectF();
@@ -103,8 +101,6 @@ public class BubbleBottomBar extends View {
         barPaint.setColor(barColor);
         barPaint.setStyle(Paint.Style.FILL);
         barPaint.setShadowLayer(dp(10), 0f, dp(4), 0x66000000);
-        bubblePaint.setColor(BUBBLE_COLOR);
-        bubblePaint.setStyle(Paint.Style.FILL);
         innerPaint.setColor(barColor);
         innerPaint.setStyle(Paint.Style.FILL);
         setLayerType(LAYER_TYPE_SOFTWARE, null);
@@ -215,7 +211,7 @@ public class BubbleBottomBar extends View {
         return super.performClick();
     }
 
-    /** Blue pill with a circular bite that stays just outside the white ring. */
+    /** Blue pill with a circular bite that stays just outside the selected circle. */
     private void drawBar(Canvas canvas) {
         float barLeft = dp(16);
         float barRight = getWidth() - dp(16);
@@ -269,13 +265,9 @@ public class BubbleBottomBar extends View {
         canvas.drawPath(barPath, barPaint);
     }
 
-    /** White ring and blue center. Logos are drawn separately so they can rise into the circle. */
+    /** Blue circle for the selected tab. Logos are drawn separately so they can rise into it. */
     private void drawBubble(Canvas canvas) {
-        float outerR = dp(OUTER_RADIUS_DP);
-        float cx = indicatorX;
-        float cy = bubbleCenterY();
-        canvas.drawCircle(cx, cy, outerR, bubblePaint);
-        canvas.drawCircle(cx, cy, outerR * INNER_SCALE, innerPaint);
+        canvas.drawCircle(indicatorX, bubbleCenterY(), dp(OUTER_RADIUS_DP) * INNER_SCALE, innerPaint);
     }
 
     /** Logos that are still sitting in the bar, underneath the circle. */

@@ -4,20 +4,68 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@android:color/transparent"
     tools:context=".ui.maps.MapsFragment">
 
-    <TextView
-        android:id="@+id/text_maps"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="8dp"
-        android:textAlignment="center"
-        android:textColor="@color/white"
-        android:textSize="20sp"
+    <!-- Full-screen OpenStreetMap. No API key is required. -->
+    <org.maplibre.android.maps.MapView
+        android:id="@+id/map_view"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Map controls sit above the bubble bar, matching the blue menu button. -->
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/button_my_location"
+        android:layout_width="@dimen/map_control_size"
+        android:layout_height="@dimen/map_control_size"
+        android:layout_marginEnd="@dimen/map_control_margin"
+        android:layout_marginBottom="@dimen/map_control_bottom"
+        android:background="@drawable/bg_header_menu"
+        android:contentDescription="@string/my_location"
+        android:elevation="10dp"
+        android:padding="12dp"
+        android:scaleType="centerInside"
+        app:backgroundTint="@null"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:srcCompat="@drawable/ic_my_location"
+        app:tint="@color/white" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/button_zoom_out"
+        android:layout_width="@dimen/map_control_size"
+        android:layout_height="@dimen/map_control_size"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_header_menu"
+        android:contentDescription="@string/zoom_out"
+        android:elevation="10dp"
+        android:padding="12dp"
+        android:scaleType="centerInside"
+        app:backgroundTint="@null"
+        app:layout_constraintBottom_toTopOf="@id/button_my_location"
+        app:layout_constraintEnd_toEndOf="@id/button_my_location"
+        app:layout_constraintStart_toStartOf="@id/button_my_location"
+        app:srcCompat="@drawable/ic_remove"
+        app:tint="@color/white" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/button_zoom_in"
+        android:layout_width="@dimen/map_control_size"
+        android:layout_height="@dimen/map_control_size"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_header_menu"
+        android:contentDescription="@string/zoom_in"
+        android:elevation="10dp"
+        android:padding="12dp"
+        android:scaleType="centerInside"
+        app:backgroundTint="@null"
+        app:layout_constraintBottom_toTopOf="@id/button_zoom_out"
+        app:layout_constraintEnd_toEndOf="@id/button_my_location"
+        app:layout_constraintStart_toStartOf="@id/button_my_location"
+        app:srcCompat="@drawable/ic_add"
+        app:tint="@color/white" />
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -8,4 +8,8 @@
     <!-- Wave along the bottom of the menu header. Bottom padding keeps the profile above it. -->
     <dimen name="menu_header_wave">32dp</dimen>
     <dimen name="menu_header_bottom">40dp</dimen>
+    <!-- Map zoom and location buttons. Bottom margin clears the bubble bar. -->
+    <dimen name="map_control_size">48dp</dimen>
+    <dimen name="map_control_margin">16dp</dimen>
+    <dimen name="map_control_bottom">128dp</dimen>
 </resources>

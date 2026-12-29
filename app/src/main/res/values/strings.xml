@@ -6,4 +6,7 @@
     <string name="title_contacts">Contacts</string>
     <string name="menu">Menu</string>
     <string name="profile">Profile</string>
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
+    <string name="my_location">My location</string>
 </resources>
